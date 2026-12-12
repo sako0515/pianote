@@ -1,5 +1,5 @@
-import { formatMonthDay } from "../../lib/date";
-import type { PracticeLog } from "../../schemas/practice";
+import { formatMonthDay } from "../lib/date";
+import type { PracticeLog } from "../lib/practice";
 
 type HistoryListProps = {
   logs: PracticeLog[];

@@ -1,4 +1,4 @@
-import { formatMonthDay, parseDateString, weekdayLabel } from "../../lib/date";
+import { formatMonthDay, parseDateString, weekdayLabel } from "../lib/date";
 
 type PracticeChartProps = {
   days: { date: string; minutes: number }[];
@@ -9,7 +9,6 @@ const WEEK_LENGTH = 7;
 
 export default function PracticeChart({ days, today }: PracticeChartProps) {
   const max = Math.max(...days.map((d) => d.minutes), 1);
-  // 1週間分なら曜日、それより長ければ5日おきに日付を出す
   const isWeekly = days.length <= WEEK_LENGTH;
 
   const labelFor = (date: string): string => {

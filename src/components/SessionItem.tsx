@@ -1,5 +1,5 @@
 import { Music, X } from "lucide-react";
-import type { PracticeLog } from "../../schemas/practice";
+import type { PracticeLog } from "../lib/practice";
 
 type SessionItemProps = {
   log: PracticeLog;
@@ -7,7 +7,6 @@ type SessionItemProps = {
   onDelete: (id: string) => void;
 };
 
-// アイコンの色は行ごとに交互に変える
 const ICON_TONES = ["bg-accent-soft text-accent", "bg-subtle text-muted"];
 
 export default function SessionItem({ log, index, onDelete }: SessionItemProps) {

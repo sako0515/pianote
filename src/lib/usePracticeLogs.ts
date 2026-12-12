@@ -3,8 +3,8 @@ import {
   practiceLogsSchema,
   type PracticeInput,
   type PracticeLog,
-} from "../schemas/practice";
-import { toDateString } from "../lib/date";
+} from "./practice";
+import { toDateString } from "./date";
 
 const STORAGE_KEY = "logs";
 
@@ -15,9 +15,7 @@ const loadLogs = (): PracticeLog[] => {
   try {
     const result = practiceLogsSchema.safeParse(JSON.parse(raw));
     if (result.success) return result.data;
-  } catch {
-    // JSONとして壊れている場合は、下でバックアップしてから空にする
-  }
+  } catch {}
 
   localStorage.setItem(`${STORAGE_KEY}_backup`, raw);
   return [];

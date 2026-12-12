@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 
-type CardProps = { children: ReactNode; className?: string; id?: string };
+type CardProps = { children: ReactNode; className?: string };
 
-export default function Card({ children, className = "", id }: CardProps) {
+export default function Card({ children, className = "" }: CardProps) {
   return (
     <section
-      id={id}
-      className={`scroll-mt-6 rounded-lg border border-line bg-surface p-6 ${className}`}
+      className={`rounded-lg border border-line bg-surface p-6 ${className}`}
     >
       {children}
     </section>

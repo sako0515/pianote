@@ -1,4 +1,4 @@
-export const EXP_PER_LEVEL = 100;
+const EXP_PER_LEVEL = 100;
 
 const LEVEL_TITLES: { minLevel: number; title: string }[] = [
   { minLevel: 10, title: "歌うピアノ" },

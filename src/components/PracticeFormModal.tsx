@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import { practiceInputSchema, type PracticeInput } from "../schemas/practice";
+import { practiceInputSchema, type PracticeInput } from "../lib/practice";
 
 type PracticeFormModalProps = {
   open: boolean;
@@ -55,7 +55,6 @@ export default function PracticeFormModal({
       ref={dialogRef}
       onClose={onClose}
       onClick={(e) => {
-        // 背景（dialog自身）をクリックしたら閉じる
         if (e.target === e.currentTarget) onClose();
       }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-surface p-0 backdrop:bg-black/60"

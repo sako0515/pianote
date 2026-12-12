@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-export const practiceLogSchema = z.object({
+const practiceLogSchema = z.object({
   id: z.string(),
   title: z.string().trim().min(1, "曲名を入力してください"),
   memo: z

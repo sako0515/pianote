@@ -1,8 +1,6 @@
-import { ArrowRight } from "lucide-react";
-import { Link } from "react-router";
-import type { PracticeLog } from "../../schemas/practice";
-import { sortByNewest } from "../../lib/stats";
-import Card, { CardHeading } from "../Card";
+import type { PracticeLog } from "../lib/practice";
+import { sortByNewest } from "../lib/stats";
+import Card, { CardHeading } from "./Card";
 import HistoryList from "./HistoryList";
 import PracticeChart from "./PracticeChart";
 
@@ -15,7 +13,6 @@ type GrowthLogProps = {
   today: string;
 };
 
-// マイピアノに出す成長の記録の要約。詳しくは /growth で見る
 export default function GrowthLog({
   logs,
   weeklyMinutes,
@@ -33,16 +30,7 @@ export default function GrowthLog({
       </div>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <PracticeChart days={weeklyMinutes} today={today} />
-        <div>
-          <HistoryList logs={sortByNewest(logs).slice(0, HISTORY_LIMIT)} />
-          <Link
-            to="/growth"
-            className="mt-4 flex items-center justify-end gap-1 text-xs font-medium text-muted hover:text-fg"
-          >
-            すべて見る
-            <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
+        <HistoryList logs={sortByNewest(logs).slice(0, HISTORY_LIMIT)} />
       </div>
     </Card>
   );
