@@ -1,15 +1,5 @@
 const EXP_PER_LEVEL = 100;
 
-const LEVEL_TITLES: { minLevel: number; title: string }[] = [
-  { minLevel: 10, title: "歌うピアノ" },
-  { minLevel: 5, title: "響きのピアノ" },
-  { minLevel: 3, title: "芽吹きのピアノ" },
-  { minLevel: 1, title: "はじまりのピアノ" },
-];
-
-export const levelTitle = (level: number): string =>
-  LEVEL_TITLES.find((t) => level >= t.minLevel)?.title ?? LEVEL_TITLES[3].title;
-
 export const calcLevelInfo = (totalExp: number) => {
   const currentExp = totalExp % EXP_PER_LEVEL;
   return {

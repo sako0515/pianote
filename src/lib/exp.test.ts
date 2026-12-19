@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcLevelInfo, levelTitle } from "./exp";
+import { calcLevelInfo } from "./exp";
 
 describe("calcLevelInfo", () => {
   it("0EXPはLv.1で進歩0%", () => {
@@ -21,14 +21,5 @@ describe("calcLevelInfo", () => {
       remainingExp: 80,
       progress: 20,
     });
-  });
-});
-
-describe("levelTitle", () => {
-  it("Lv.2は「はじまりのピアノ」", () => {
-    expect(levelTitle(2)).toBe("はじまりのピアノ");
-  });
-  it("Lv.5で「響きのピアノ」になる", () => {
-    expect(levelTitle(5)).toBe("響きのピアノ");
   });
 });
