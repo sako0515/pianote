@@ -3,7 +3,7 @@ const MAX_FREQ = 2000;
 const MIN_DB = -65;
 const MIN_TOTAL_AMPLITUDE = 0.001;
 
-const NOTE_NAMES = [
+export const NOTE_NAMES = [
   "C",
   "C#",
   "D",
@@ -62,23 +62,87 @@ const scoreTemplate = (
   return inChord / (norm * Math.sqrt(intervals.length));
 };
 
+export type DetectedChord = { name: string; notes: number[] };
+
 export const detectChord = (
   frequencyData: Float32Array,
   sampleRate: number,
   fftSize: number,
-): string | null => {
+): DetectedChord | null => {
   const chroma = computeChroma(frequencyData, sampleRate, fftSize);
   const total = chroma.reduce((sum, value) => sum + value, 0);
   if (total < MIN_TOTAL_AMPLITUDE) return null;
 
-  let best: { name: string; score: number } | null = null;
+  let best: { chord: DetectedChord; score: number } | null = null;
   for (let root = 0; root < 12; root++) {
     for (const { suffix, intervals } of CHORD_TEMPLATES) {
       const score = scoreTemplate(chroma, root, intervals);
       if (!best || score > best.score) {
-        best = { name: NOTE_NAMES[root] + suffix, score };
+        best = {
+          chord: {
+            name: NOTE_NAMES[root] + suffix,
+            notes: intervals.map((interval) => (root + interval) % 12),
+          },
+          score,
+        };
       }
     }
   }
-  return best?.name ?? null;
+  return best?.chord ?? null;
+};
+
+const DEFAULT_REQUIRED_FRAMES = 5;
+
+export class ChordStabilizer {
+  private readonly requiredFrames: number;
+  private candidate: DetectedChord | null = null;
+  private count = 0;
+  private stable: DetectedChord | null = null;
+
+  constructor(requiredFrames = DEFAULT_REQUIRED_FRAMES) {
+    this.requiredFrames = requiredFrames;
+  }
+
+  get current(): DetectedChord | null {
+    return this.stable;
+  }
+
+  push(chord: DetectedChord | null): boolean {
+    if (chord?.name === this.candidate?.name) {
+      this.count++;
+    } else {
+      this.candidate = chord;
+      this.count = 1;
+    }
+
+    if (this.count < this.requiredFrames) return false;
+    if (this.candidate?.name === this.stable?.name) return false;
+
+    this.stable = this.candidate;
+    return true;
+  }
+
+  reset(): void {
+    this.candidate = null;
+    this.count = 0;
+    this.stable = null;
+  }
+}
+
+const MEMO_PREFIX = "よく弾いたコード: ";
+const MEMO_MAX_CHORDS = 4;
+const MEMO_MAX_LENGTH = 50;
+
+export const buildChordMemo = (counts: Record<string, number>): string => {
+  const names = Object.entries(counts)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, MEMO_MAX_CHORDS)
+    .map(([name]) => name);
+
+  while (names.length > 0) {
+    const memo = MEMO_PREFIX + names.join(", ");
+    if (memo.length <= MEMO_MAX_LENGTH) return memo;
+    names.pop();
+  }
+  return "";
 };

@@ -1,6 +1,13 @@
+import {
+  ChordStabilizer,
+  detectChord,
+  type DetectedChord,
+} from "./chordDetector";
+
 export type PianoAudioDetectorCallbacks = {
   onStateChange: (isPlaying: boolean) => void;
   onVolumeChange?: (rms: number) => void;
+  onChordChange?: (chord: DetectedChord | null) => void;
 };
 
 export type PianoAudioDetectorOptions = {
@@ -20,6 +27,8 @@ export class PianoAudioDetector {
   private audioContext: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private buffer: Float32Array<ArrayBuffer> | null = null;
+  private frequencyBuffer: Float32Array<ArrayBuffer> | null = null;
+  private readonly chordStabilizer = new ChordStabilizer();
   private rafId: number | null = null;
   private callbacks: PianoAudioDetectorCallbacks | null = null;
 
@@ -61,6 +70,8 @@ export class PianoAudioDetector {
     this.audioContext = audioContext;
     this.analyser = analyser;
     this.buffer = new Float32Array(analyser.fftSize);
+    this.frequencyBuffer = new Float32Array(analyser.frequencyBinCount);
+    this.chordStabilizer.reset();
     this.callbacks = callbacks;
     this.isPlaying = false;
     this.lastSoundTime = 0;
@@ -83,11 +94,16 @@ export class PianoAudioDetector {
     this.audioContext = null;
     this.analyser = null;
     this.buffer = null;
+    this.frequencyBuffer = null;
 
     if (this.isPlaying) {
       this.isPlaying = false;
       this.callbacks?.onStateChange(false);
     }
+    if (this.chordStabilizer.current) {
+      this.callbacks?.onChordChange?.(null);
+    }
+    this.chordStabilizer.reset();
     this.callbacks = null;
 
     if (audioContext && audioContext.state !== "closed") {
@@ -104,8 +120,16 @@ export class PianoAudioDetector {
   }
 
   private readonly tick = (now: DOMHighResTimeStamp): void => {
-    const { analyser, buffer, callbacks } = this;
-    if (!analyser || !buffer || !callbacks) return;
+    const { audioContext, analyser, buffer, frequencyBuffer, callbacks } = this;
+    if (
+      !audioContext ||
+      !analyser ||
+      !buffer ||
+      !frequencyBuffer ||
+      !callbacks
+    ) {
+      return;
+    }
 
     analyser.getFloatTimeDomainData(buffer);
     const rms = calcRms(buffer);
@@ -123,6 +147,19 @@ export class PianoAudioDetector {
     ) {
       this.isPlaying = false;
       callbacks.onStateChange(false);
+    }
+
+    let chord: DetectedChord | null = null;
+    if (this.isPlaying) {
+      analyser.getFloatFrequencyData(frequencyBuffer);
+      chord = detectChord(
+        frequencyBuffer,
+        audioContext.sampleRate,
+        analyser.fftSize,
+      );
+    }
+    if (this.chordStabilizer.push(chord)) {
+      callbacks.onChordChange?.(this.chordStabilizer.current);
     }
 
     this.rafId = requestAnimationFrame(this.tick);

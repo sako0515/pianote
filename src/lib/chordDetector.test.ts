@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { computeChroma, detectChord } from "./chordDetector";
+import {
+  buildChordMemo,
+  ChordStabilizer,
+  computeChroma,
+  detectChord,
+  type DetectedChord,
+} from "./chordDetector";
 
 const SAMPLE_RATE = 48000;
 const FFT_SIZE = 4096;
@@ -25,9 +31,16 @@ const makeSpectrum = (peaks: Peak[]): Float32Array => {
 const chordSpectrum = (midiNotes: number[], db = -20) =>
   makeSpectrum(midiNotes.map((midi) => ({ freq: midiToFreq(midi), db })));
 
-const detect = (data: Float32Array) => detectChord(data, SAMPLE_RATE, FFT_SIZE);
+const detect = (data: Float32Array) =>
+  detectChord(data, SAMPLE_RATE, FFT_SIZE)?.name ?? null;
 
 describe("detectChord", () => {
+  it("構成音のピッチクラスをルートから順に返す", () => {
+    expect(
+      detectChord(chordSpectrum([55, 59, 62, 65]), SAMPLE_RATE, FFT_SIZE),
+    ).toEqual({ name: "G7", notes: [7, 11, 2, 5] });
+  });
+
   it("C（ド・ミ・ソ）を判定できる", () => {
     expect(detect(chordSpectrum([60, 64, 67]))).toBe("C");
   });
@@ -129,5 +142,94 @@ describe("computeChroma", () => {
     data[Math.round(440 / BIN_HZ)] = -20;
     const chroma = computeChroma(data, SAMPLE_RATE, FFT_SIZE);
     expect(chroma[9]).toBeCloseTo(0.1);
+  });
+});
+
+describe("ChordStabilizer", () => {
+  const C: DetectedChord = { name: "C", notes: [0, 4, 7] };
+  const Am: DetectedChord = { name: "Am", notes: [9, 0, 4] };
+
+  const pushTimes = (
+    stabilizer: ChordStabilizer,
+    chord: DetectedChord | null,
+    times: number,
+  ) => Array.from({ length: times }, () => stabilizer.push(chord));
+
+  it("同じコードが5フレーム続いたときに1回だけ変化を知らせる", () => {
+    const stabilizer = new ChordStabilizer();
+    expect(pushTimes(stabilizer, C, 7)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(stabilizer.current).toEqual(C);
+  });
+
+  it("4フレームで別のコードに変わったら確定しない", () => {
+    const stabilizer = new ChordStabilizer();
+    pushTimes(stabilizer, C, 4);
+    pushTimes(stabilizer, Am, 4);
+    expect(stabilizer.current).toBeNull();
+  });
+
+  it("確定中のコードは一瞬の別コードでは変わらない", () => {
+    const stabilizer = new ChordStabilizer();
+    pushTimes(stabilizer, C, 5);
+    pushTimes(stabilizer, Am, 2);
+    pushTimes(stabilizer, C, 3);
+    expect(stabilizer.current).toEqual(C);
+  });
+
+  it("未検出が5フレーム続くとnullに戻る", () => {
+    const stabilizer = new ChordStabilizer();
+    pushTimes(stabilizer, C, 5);
+    expect(pushTimes(stabilizer, null, 5).at(-1)).toBe(true);
+    expect(stabilizer.current).toBeNull();
+  });
+
+  it("最初から未検出が続いても変化は知らせない", () => {
+    const stabilizer = new ChordStabilizer();
+    expect(pushTimes(stabilizer, null, 10)).not.toContain(true);
+  });
+
+  it("resetで確定中のコードを消す", () => {
+    const stabilizer = new ChordStabilizer();
+    pushTimes(stabilizer, C, 5);
+    stabilizer.reset();
+    expect(stabilizer.current).toBeNull();
+  });
+});
+
+describe("buildChordMemo", () => {
+  it("回数の多い順に最大4つ並べる", () => {
+    expect(buildChordMemo({ C: 3, Am: 5, G7: 1, F: 2, Dm: 4 })).toBe(
+      "よく弾いたコード: Am, Dm, C, F",
+    );
+  });
+
+  it("一番長いコード名が4つ並んでも50文字以内に収まる", () => {
+    const memo = buildChordMemo({
+      "C#maj7": 4,
+      "D#maj7": 3,
+      "F#maj7": 2,
+      "G#maj7": 1,
+    });
+    expect(memo).toBe("よく弾いたコード: C#maj7, D#maj7, F#maj7, G#maj7");
+    expect(memo.length).toBeLessThanOrEqual(50);
+  });
+
+  it("50文字を超えそうなら後ろのコードから削る", () => {
+    const longName = "X".repeat(20);
+    const memo = buildChordMemo({ [longName]: 3, [longName + "Y"]: 2, C: 1 });
+    expect(memo).toBe(`よく弾いたコード: ${longName}`);
+    expect(memo.length).toBeLessThanOrEqual(50);
+  });
+
+  it("コードがひとつもなければ空文字を返す", () => {
+    expect(buildChordMemo({})).toBe("");
   });
 });
