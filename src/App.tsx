@@ -1,7 +1,7 @@
 import { useState } from "react";
 import GrowthLog from "./components/GrowthLog";
 import Header from "./components/Header";
-import PianoArea from "./components/PianoArea";
+import PianoArea, { type MeasureResult } from "./components/PianoArea";
 import PracticeFormModal from "./components/PracticeFormModal";
 import TodaySession from "./components/TodaySession";
 import { lastNDays, toDateString } from "./lib/date";
@@ -12,6 +12,16 @@ import { usePracticeLogs } from "./lib/usePracticeLogs";
 export default function App() {
   const { logs, addLog, removeLog } = usePracticeLogs();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [formInitial, setFormInitial] = useState<MeasureResult | null>(null);
+  const [formKey, setFormKey] = useState(0);
+
+  const openForm = (initial: MeasureResult | null) => {
+    if (initial || formInitial) {
+      setFormInitial(initial);
+      setFormKey((key) => key + 1);
+    }
+    setIsFormOpen(true);
+  };
 
   const deleteLog = (id: string) => {
     if (!confirm("この記録を削除しますか？")) return;
@@ -26,16 +36,14 @@ export default function App() {
     <main className="min-h-screen bg-page px-4 py-6 md:px-6 md:py-8 lg:px-12">
       <div className="mx-auto max-w-6xl">
         <Header />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_3fr]">
-          <PianoArea {...calcLevelInfo(totalMinutes)} />
+        <PianoArea {...calcLevelInfo(totalMinutes)} onFinish={openForm} />
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_3fr]">
           <TodaySession
             logs={todayLogs}
             totalMinutes={sumMinutes(todayLogs)}
-            onAdd={() => setIsFormOpen(true)}
+            onAdd={() => openForm(null)}
             onDelete={deleteLog}
           />
-        </div>
-        <div className="mt-6">
           <GrowthLog
             logs={logs}
             weeklyMinutes={dailyMinutes(logs, lastNDays(7, today))}
@@ -45,9 +53,12 @@ export default function App() {
         </div>
       </div>
       <PracticeFormModal
+        key={formKey}
         open={isFormOpen}
         onClose={() => setIsFormOpen(false)}
         onSubmit={addLog}
+        initialPractice={formInitial?.minutes}
+        initialMemo={formInitial?.memo}
       />
     </main>
   );

@@ -6,6 +6,8 @@ type PracticeFormModalProps = {
   open: boolean;
   onClose: () => void;
   onSubmit: (input: PracticeInput) => void;
+  initialPractice?: number;
+  initialMemo?: string;
 };
 
 const inputClass =
@@ -15,11 +17,15 @@ export default function PracticeFormModal({
   open,
   onClose,
   onSubmit,
+  initialPractice,
+  initialMemo = "",
 }: PracticeFormModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [title, setTitle] = useState("");
-  const [memo, setMemo] = useState("");
-  const [practice, setPractice] = useState("");
+  const [memo, setMemo] = useState(initialMemo);
+  const [practice, setPractice] = useState(
+    initialPractice === undefined ? "" : String(initialPractice),
+  );
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -33,6 +39,7 @@ export default function PracticeFormModal({
     memo,
     practice: Number(practice),
   });
+
   const memoError = memo.trim().length > 50;
 
   const resetForm = () => {
@@ -102,9 +109,7 @@ export default function PracticeFormModal({
         </label>
 
         <label className="block">
-          <span className="text-xs font-medium text-muted">
-            練習時間（分）
-          </span>
+          <span className="text-xs font-medium text-muted">練習時間（分）</span>
           <input
             type="text"
             inputMode="numeric"
